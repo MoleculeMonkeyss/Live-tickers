@@ -1,0 +1,96 @@
+<%- include('partials/head', { title: 'Ask for help', scripts: ['uploader', 'ask'] }) %>
+<%
+const err = (k) => errors[k] ? `<p class="error" id="${k}-error">${errors[k].replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '';
+const desc = (k, hint) => [hint, errors[k] && `${k}-error`].filter(Boolean).join(' ');
+%>
+<div class="wrap narrow section">
+  <h1>Ask <%= biz.ownerName %> for help</h1>
+  <%- include('partials/errors', { errors }) %>
+  <form id="ask" method="post" action="/ask" enctype="multipart/form-data" novalidate data-first-error="<%= Object.keys(errors)[0] || '' %>">
+    <input type="hidden" name="formToken" value="<%= formToken %>">
+    <p class="trap" aria-hidden="true"><label>Leave this box empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
+
+    <div class="progress" hidden>
+      <p data-progress-text></p>
+      <div class="bar"><span></span></div>
+    </div>
+
+    <section data-step="Type of help">
+      <fieldset id="type" tabindex="-1" <% if (errors.type) { %>aria-describedby="type-error"<% } %>>
+        <legend><h2>What do you need help with?</h2></legend>
+        <%- err('type') %>
+        <div class="choices">
+          <% for (const [k, t] of Object.entries(util.TYPES)) { %>
+          <label class="choice"><input type="radio" name="type" value="<%= k %>" <%= values.type === k ? 'checked' : '' %>><span><strong><%= t.label %></strong><small><%= t.hint %></small></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+    </section>
+
+    <section data-step="Your request">
+      <h2>Tell me about it</h2>
+      <div class="field">
+        <label for="description">What would you like me to do?</label>
+        <p class="hint" id="description-hint">Use your own words. There’s no wrong way to ask.</p>
+        <%- err('description') %>
+        <textarea id="description" name="description" rows="8" maxlength="5000" aria-describedby="<%= desc('description', 'description-hint') %>" <%= errors.description ? 'aria-invalid=true' : '' %>><%= values.description %></textarea>
+        <details class="examples"><summary>See some examples</summary>
+          <ul>
+            <li>“Please make this photo brighter and crop out the car on the left.”</li>
+            <li>“Turn this Word document into a PDF and fix any spelling mistakes.”</li>
+            <li>“Cut the first 20 seconds off this video so I can send it on WhatsApp.”</li>
+            <li>“Help me write a polite letter to my building’s managing agent about a leak.”</li>
+            <li>“My phone says my storage is full. What should I do?”</li>
+          </ul>
+        </details>
+      </div>
+      <div class="field">
+        <label for="preferredDate">When would you like it by? <span class="optional">(optional)</span></label>
+        <p class="hint" id="date-hint">This is a preference, not a promise. I’ll confirm the timing after I’ve read your request.</p>
+        <%- err('preferredDate') %>
+        <input type="date" id="preferredDate" name="preferredDate" min="<%= today %>" value="<%= values.preferredDate %>" aria-describedby="<%= desc('preferredDate', 'date-hint') %>" <%= errors.preferredDate ? 'aria-invalid=true' : '' %>>
+      </div>
+    </section>
+
+    <section data-step="Your files">
+      <h2>Add your files <span class="optional">(optional)</span></h2>
+      <p>If you only have a question, you can skip this step.</p>
+      <%- err('files') %>
+      <%- include('partials/uploader', { id: 'files', label: 'Choose Files', files, draft, rejected, formToken }) %>
+      <p class="notice warn"><strong>Please don’t send</strong> passwords, PINs, bank or card login details, or ID numbers and other sensitive details that aren’t needed for this task.</p>
+      <%- include('partials/file-types') %>
+    </section>
+
+    <section data-step="Your details">
+      <h2>How can I reach you?</h2>
+      <div class="field">
+        <label for="name">Your name</label>
+        <%- err('name') %>
+        <input id="name" name="name" autocomplete="name" maxlength="100" value="<%= values.name %>" aria-describedby="<%= desc('name') %>" <%= errors.name ? 'aria-invalid=true' : '' %>>
+      </div>
+      <div class="field">
+        <label for="email">Your email address</label>
+        <p class="hint" id="email-hint">I’ll use this to send you updates, questions and the link to your finished work.</p>
+        <%- err('email') %>
+        <input type="email" id="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" value="<%= values.email %>" aria-describedby="<%= desc('email', 'email-hint') %>" <%= errors.email ? 'aria-invalid=true' : '' %>>
+      </div>
+    </section>
+
+    <section data-step="Check and send">
+      <h2>Check and send</h2>
+      <div data-summary hidden></div>
+      <div class="field">
+        <%- err('consent') %>
+        <label class="check"><input type="checkbox" id="consent" name="consent" value="yes" <%= values.consent ? 'checked' : '' %> aria-describedby="<%= desc('consent') %>" <%= errors.consent ? 'aria-invalid=true' : '' %>><span>I agree that <%= biz.ownerName %> may use the information and files I’m sending to work on this request, as explained in <a href="/privacy" target="_blank" rel="noopener">Your privacy (opens in a new tab)</a>. If other people appear in my files, I’m allowed to share them.</span></label>
+      </div>
+      <p class="notice warn">Please check that you haven’t included any passwords, banking logins or sensitive details that aren’t needed.</p>
+      <button class="button big" data-busy="Sending your request…">Send my request</button>
+    </section>
+
+    <div class="step-nav" hidden>
+      <button type="button" class="button quiet" data-back>Back</button>
+      <button type="button" class="button" data-next>Next</button>
+    </div>
+  </form>
+</div>
+<%- include('partials/foot') %>

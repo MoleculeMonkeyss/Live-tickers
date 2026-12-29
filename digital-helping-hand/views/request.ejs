@@ -1,0 +1,157 @@
+<%- include('partials/head', { title: `Request ${r.ref}`, scripts: ['uploader'] }) %>
+<%
+const st = util.STATUSES[r.status];
+const FLASH = { reply: 'Your reply has been sent. I’ll read it soon.', feedback: 'Thank you. Your feedback has been sent.', donation: 'Thank you for letting me know. I’ll check that it has arrived and update this page.' };
+const steps = ['received', 'under_review', 'in_progress', 'completed'];
+const at = r.status === 'closed' ? 3 : r.status === 'waiting' ? 1 : steps.indexOf(r.status);
+const finished = util.FINISHED.includes(r.status);
+const firstCompletedDraft = !finished && completed.length;
+%>
+<div class="wrap narrow section">
+  <% if (FLASH[done] && !Object.keys(errors).length) { %><p class="notice good" role="status" tabindex="-1" data-focus><strong><%= FLASH[done] %></strong></p><% } %>
+  <%- include('partials/errors', { errors: Object.fromEntries(Object.entries(errors).filter(([k]) => k !== 'method')) }) %>
+
+  <p class="hello">Hello <%= r.name %>. This is your private page for request <strong class="nowrap"><%= r.ref %></strong>.</p>
+  <section class="status s-<%= r.status %>">
+    <p class="status-label">Current status</p>
+    <h1><%= st.label %></h1>
+    <p><%= st.text %></p>
+    <% if (r.status === 'waiting') { %><p><a class="button" href="#messages">Read and reply</a></p><% } %>
+    <% if (r.status !== 'closed') { %>
+    <ol class="track" aria-label="Progress">
+      <% steps.forEach((s, i) => { %><li class="<%= i < at || r.status === 'completed' ? 'done' : i === at ? 'now' : '' %>" <% if (i === at) { %>aria-current="step"<% } %>><%= util.STATUSES[s].label %><% if (i < at) { %><span class="sr"> (done)</span><% } %></li><% }) %>
+    </ol>
+    <% } %>
+  </section>
+
+  <% if (completed.length) { %>
+  <section class="block" id="files-ready">
+    <h2><%= firstCompletedDraft ? 'Files I’ve shared so far' : 'Your finished work' %></h2>
+    <ul class="downloads">
+      <% for (const x of completed) { %>
+      <li><div><strong class="break"><%= x.name %></strong><span><%= f.size(x.size) %></span></div><a class="button" href="<%= base %>/files/<%= x.id %>">Download<span class="sr"> <%= x.name %></span></a></li>
+      <% } %>
+    </ul>
+    <% if (due) { %><p>Please save these files on your own device. For your privacy, they’ll be deleted from this website on <strong><%= f.date(due) %></strong>.</p><% } %>
+  </section>
+  <% } else if (r.files_deleted_at) { %>
+  <p class="notice">The files for this request have been deleted to protect your privacy. If you still need something, please contact me.</p>
+  <% } %>
+
+  <% if (pricing.enabled && r.price_cents) { %>
+  <section class="block" id="price">
+    <h2>Agreed price</h2>
+    <p class="price"><%= f.money(r.price_cents, r.price_currency) %></p>
+    <% if (r.price_note) { %><p class="pre"><%= r.price_note %></p><% } %>
+    <p>Payment: <strong><%= r.price_paid_at ? `received on ${f.date(r.price_paid_at)}` : 'not yet received' %></strong>. This is the price we agreed for this work. It’s separate from any donation.</p>
+  </section>
+  <% } %>
+
+  <section class="block" id="messages">
+    <h2>Messages</h2>
+    <% if (!messages.length) { %><p>No messages yet. I’ll write to you here, and email you when I do.</p><% } %>
+    <% for (const m of messages) { const attached = [...completed, ...replies].filter((x) => x.message_id === m.id); %>
+    <article class="msg <%= m.author %> <%= m.kind %>">
+      <h3><%= m.author === 'admin' ? (m.kind === 'question' ? `${biz.ownerName} asked a question` : biz.ownerName) : 'You' %></h3>
+      <p class="when"><%= f.dateTime(m.created_at) %></p>
+      <% if (m.body) { %><p class="pre"><%= m.body %></p><% } %>
+      <% if (attached.length) { %><p>Files: <% attached.forEach((x, i) => { %><%= i ? ', ' : '' %><a class="break" href="<%= base %>/files/<%= x.id %>"><%= x.name %></a><% }) %></p><% } %>
+    </article>
+    <% } %>
+    <% if (r.status === 'closed') { %>
+    <p class="notice">This request is closed, so you can’t send new messages here. Need more help? <a href="/ask">Start a new request</a>.</p>
+    <% } else { %>
+    <form method="post" action="<%= base %>/reply" enctype="multipart/form-data" novalidate class="reply">
+      <div class="field">
+        <label for="message"><%= r.status === 'waiting' ? 'Your answer' : 'Send me a message' %></label>
+        <% if (errors.message) { %><p class="error" id="message-error"><%= errors.message %></p><% } %>
+        <textarea id="message" name="message" rows="5" maxlength="5000" <% if (errors.message) { %>aria-invalid="true" aria-describedby="message-error"<% } %>><%= values.message %></textarea>
+      </div>
+      <p class="label" id="files-title">Add files <span class="optional">(optional)</span></p>
+      <%- include('partials/uploader', { id: 'files', label: 'Choose Files', files, draft, rejected, formToken }) %>
+      <button class="button" data-busy="Sending…">Send my <%= r.status === 'waiting' ? 'reply' : 'message' %></button>
+    </form>
+    <% } %>
+  </section>
+
+  <section class="block">
+    <h2>What you asked for</h2>
+    <dl class="facts">
+      <div><dt>Type of help</dt><dd><%= util.TYPES[r.type].label %></dd></div>
+      <div><dt>Sent on</dt><dd><%= f.dateTime(r.created_at) %></dd></div>
+      <% if (r.preferred_date) { %><div><dt>You hoped to have it by</dt><dd><%= f.plainDate(r.preferred_date) %></dd></div><% } %>
+      <div><dt>Updates go to</dt><dd class="break"><%= r.email %></dd></div>
+    </dl>
+    <p class="pre quote"><%= r.description %></p>
+    <% if (originals.length) { %><h3>Files you sent</h3><ul class="plain-files"><% for (const x of originals) { %><li><a class="break" href="<%= base %>/files/<%= x.id %>"><%= x.name %></a> (<%= f.size(x.size) %>)</li><% } %></ul><% } %>
+  </section>
+
+  <% if (finished) { %>
+  <section class="block" id="feedback">
+    <h2><%= feedback ? 'Your feedback' : 'How did I do?' %></h2>
+    <% if (feedback) { %><p>You said: <strong><%= util.RATINGS[feedback.rating] %></strong></p><% if (feedback.comment) { %><p class="pre quote"><%= feedback.comment %></p><% } %><% } %>
+    <% if (feedback) { %><details <%= errors.rating ? 'open' : '' %>><summary>Change my feedback</summary><% } %>
+    <form method="post" action="<%= base %>/feedback" novalidate>
+      <fieldset id="rating" tabindex="-1"><legend>How do you feel about the work?</legend>
+        <% if (errors.rating) { %><p class="error"><%= errors.rating %></p><% } %>
+        <% for (const [n, label] of Object.entries(util.RATINGS).reverse()) { %><label class="check"><input type="radio" name="rating" value="<%= n %>" <%= feedback && feedback.rating == n ? 'checked' : '' %>><span><%= label %></span></label><% } %>
+      </fieldset>
+      <div class="field"><label for="comment">Anything you’d like to add? <span class="optional">(optional)</span></label><textarea id="comment" name="comment" rows="3" maxlength="2000"><%= values.comment ?? (feedback ? feedback.comment : '') %></textarea></div>
+      <button class="button second" data-busy="Sending…">Send feedback</button>
+    </form>
+    <% if (feedback) { %></details><% } %>
+  </section>
+  <% } %>
+
+  <% if (donate.any) { const bad = (m) => errors.method === m; %>
+  <section class="block support" id="support">
+    <h2>Support my work <span class="optional">(optional)</span></h2>
+    <p><%= donations.intro %></p>
+    <p>You can download your finished work whether or not you donate.</p>
+    <% if (payments.length) { %>
+    <h3>What you’ve told me about</h3>
+    <ul><% for (const p of payments) { %><li><%= util.METHODS[p.method] %><%= p.amount_cents ? `, ${f.money(p.amount_cents, p.currency)}` : '' %>, <%= f.date(p.created_at) %>: <strong><%= p.status === 'confirmed' ? 'Received, thank you' : p.status === 'unverified' ? 'Waiting for me to confirm it has arrived' : 'I couldn’t find this one. Please send me a message' %></strong></li><% } %></ul>
+    <% } %>
+
+    <% if (donate.paypal) { %>
+    <details class="method"><summary>PayPal</summary>
+      <p>PayPal’s own website will open. Amounts there are in <%= donate.paypal.currency %>.</p>
+      <p><a class="button second" href="<%= donate.paypal.url %>" target="_blank" rel="noopener noreferrer">Donate with PayPal (opens in a new tab)</a></p>
+      <form method="post" action="<%= base %>/donation" enctype="multipart/form-data"><input type="hidden" name="method" value="paypal"><p>If you’d like me to look out for it, you can let me know afterwards.</p><button class="button quiet" data-busy="Please wait…">I’ve sent a PayPal donation</button></form>
+    </details>
+    <% } %>
+
+    <% if (donate.eft) { %>
+    <details class="method" <%= bad('eft') ? 'open' : '' %>><summary>EFT or bank transfer</summary>
+      <p>Use your banking app or your bank’s website. Please use the payment reference below, so I can see it’s from you.</p>
+      <%- include('partials/bank', { e: donate.eft, reference: r.ref, copyRef: true }) %>
+      <form method="post" action="<%= base %>/donation" enctype="multipart/form-data" novalidate>
+        <h3>Let me know about it (optional)</h3>
+        <input type="hidden" name="method" value="eft">
+        <div class="field"><label for="amount">Amount in <%= donations.currency === 'ZAR' ? 'rand' : donations.currency %> <span class="optional">(optional)</span></label><% if (errors.amount) { %><p class="error"><%= errors.amount %></p><% } %><input id="amount" name="amount" inputmode="decimal" class="short" autocomplete="off"></div>
+        <div class="field"><label for="proof">Proof of payment <span class="optional">(optional)</span></label><p class="hint">A photo, screenshot or PDF from your bank.</p><% if (errors.proof) { %><p class="error"><%= errors.proof %></p><% } %><input type="file" id="proof" name="files" accept=".pdf,.jpg,.jpeg,.png,.heic,.webp"></div>
+        <button class="button quiet" data-busy="Sending…">I’ve made a transfer</button>
+        <p class="hint">I’ll check my bank account and update this page once it arrives. Transfers from another bank can take a few days.</p>
+      </form>
+    </details>
+    <% } %>
+
+    <% for (const w of wallets) { %>
+    <details class="method"><summary><%= w.asset %> cryptocurrency (<%= w.network %>)</summary>
+      <p class="notice warn"><strong>Send only <%= w.asset %>, and only on the <%= w.network %> network.</strong> Anything else will be lost, and cryptocurrency payments can’t be reversed.</p>
+      <dl class="facts">
+        <div><dt>Coin</dt><dd><%= w.asset %></dd></div><div><dt>Network</dt><dd><%= w.network %></dd></div>
+        <div><dt>Address</dt><dd><code data-copy><%= w.address %></code></dd></div>
+        <% if (w.memo) { %><div><dt>Memo or tag (you must include this)</dt><dd><code data-copy><%= w.memo %></code></dd></div><% } %>
+      </dl>
+      <div class="qr" role="img" aria-label="QR code containing the <%= w.asset %> address shown above"><%- w.qr %></div>
+      <p>After you scan or paste it, check that the address matches the one shown here.</p>
+      <form method="post" action="<%= base %>/donation" enctype="multipart/form-data"><input type="hidden" name="method" value="crypto"><input type="hidden" name="wallet" value="<%= w.id %>"><button class="button quiet" data-busy="Please wait…">I’ve sent a <%= w.asset %> donation</button></form>
+    </details>
+    <% } %>
+  </section>
+  <% } %>
+
+  <p class="hint keep">Please keep the link to this page private. Anyone who has it can see your request. If you think someone else has it, send me a message and I’ll give you a new one.</p>
+</div>
+<%- include('partials/foot') %>

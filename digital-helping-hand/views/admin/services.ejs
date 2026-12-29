@@ -1,0 +1,16 @@
+<%- include('../partials/head', { title: 'Services', bodyClass: 'admin' }) %>
+<div class="wrap narrow section">
+  <h1>Services on your home page</h1>
+  <% if (done) { %><p class="notice good" role="status">Saved. Your home page is up to date.</p><% } if (error) { %><p class="notice bad" role="alert"><%= error %></p><% } %>
+  <% const form = (s) => { const k = s.id || 'new'; %>
+  <form method="post" action="/admin/services<%= s.id ? '/' + s.id : '' %>" class="card"><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+    <% if (!s.id) { %><h2>Add a service</h2><% } %>
+    <div class="field"><label for="t<%= k %>">Name</label><input id="t<%= k %>" name="title" value="<%= s.title %>" required maxlength="80"></div>
+    <div class="field"><label for="d<%= k %>">Description</label><textarea id="d<%= k %>" name="description" rows="2" required maxlength="400"><%= s.description %></textarea></div>
+    <div class="field"><label for="o<%= k %>">Position (1 comes first)</label><input id="o<%= k %>" name="sort" type="number" class="short" value="<%= s.sort %>"></div>
+    <label class="check"><input type="checkbox" name="visible" value="yes" <%= s.visible ? 'checked' : '' %>><span>Show on the home page</span></label>
+    <p class="row"><button class="button second"><%= s.id ? 'Save' : 'Add service' %></button><% if (s.id) { %><button class="button danger" name="action" value="delete" formnovalidate>Delete</button><% } %></p>
+  </form>
+  <% }; services.forEach(form); form({ title: '', description: '', sort: services.length + 1, visible: 1 }); %>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,40 @@
+<%- include('../partials/head', { title: 'Requests', bodyClass: 'admin' }) %>
+<div class="wrap section">
+  <h1>Requests</h1>
+  <% const FL = { deleted: 'The request and all its files have been deleted.', retry: 'I’m trying to send that email again.' }; if (FL[done]) { %><p class="notice good" role="status"><%= FL[done] %></p><% } %>
+  <% if (failed.length) { %><section class="notice bad"><h2>Emails that couldn’t be sent</h2><ul><% for (const e of failed) { %><li><% if (e.rid) { %><a href="/admin/requests/<%= e.rid %>"><%= e.ref %></a><% } %> “<%= e.template %>” email: <%= e.last_error %> <form class="inline" method="post" action="/admin/emails/<%= e.id %>/retry"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><button class="link-button">Try again</button></form></li><% } %></ul></section><% } %>
+  <% if (setup.length) { %><details class="notice warn" <%= total === 0 ? 'open' : '' %>><summary><strong>Before you launch: <%= setup.length %> <%= setup.length === 1 ? 'thing' : 'things' %> to finish</strong></summary><ul><% for (const [t, url] of setup) { %><li><%= t %><% if (url) { %> <a href="<%= url %>">Do this now</a><% } %></li><% } %></ul></details><% } %>
+
+  <ul class="counts" aria-label="Requests by status">
+    <li><a href="/admin" <%= values.status ? '' : 'aria-current=true' %>>All <b><%= Object.values(counts).reduce((a, b) => a + b, 0) %></b></a></li>
+    <% for (const [k, s] of Object.entries(util.STATUSES)) { %><li><a href="/admin?status=<%= k %>" <%= values.status === k ? 'aria-current=true' : '' %>><%= s.label %> <b><%= counts[k] || 0 %></b></a></li><% } %>
+  </ul>
+
+  <form class="filters" method="get" action="/admin">
+    <div class="field grow"><label for="q">Search</label><input type="search" id="q" name="q" value="<%= values.q %>" placeholder="Name, email, reference or words"></div>
+    <div class="field"><label for="status">Status</label><select id="status" name="status"><option value="">Any</option><% for (const [k, s] of Object.entries(util.STATUSES)) { %><option value="<%= k %>" <%= values.status === k ? 'selected' : '' %>><%= s.label %></option><% } %></select></div>
+    <div class="field"><label for="from">Sent from</label><input type="date" id="from" name="from" value="<%= values.from %>"></div>
+    <div class="field"><label for="to">Sent up to</label><input type="date" id="to" name="to" value="<%= values.to %>"></div>
+    <button class="button">Search</button>
+    <% if (query) { %><a class="button quiet" href="/admin">Clear</a><% } %>
+  </form>
+
+  <p class="row between"><span role="status"><%= total %> <%= total === 1 ? 'request' : 'requests' %><%= query ? ' found' : '' %></span><% if (total) { %><a href="/admin/export.csv<%= query ? `?${query}` : '' %>">Export <%= query ? 'these' : 'all' %> to CSV</a><% } %></p>
+  <% if (!rows.length) { %><p class="empty"><%= query ? 'Nothing matches that search. Try fewer words or clear the filters.' : 'No requests yet. New ones will appear here, and you’ll get an email.' %></p>
+  <% } else { %>
+  <table class="requests">
+    <thead><tr><th scope="col">Request</th><th scope="col">From</th><th scope="col">Sent</th><th scope="col">Files</th><th scope="col">Status</th></tr></thead>
+    <tbody><% for (const x of rows) { %>
+      <tr class="<%= x.fresh ? 'fresh' : '' %>">
+        <td data-label="Request"><a href="/admin/requests/<%= x.id %>"><strong><%= x.ref %></strong></a><% if (x.fresh) { %> <span class="new">New</span><% } %><span class="sub"><%= util.TYPES[x.type].label %>: <%= x.description.slice(0, 90) %><%= x.description.length > 90 ? '…' : '' %></span></td>
+        <td data-label="From"><%= x.name %><span class="sub break"><%= x.email %></span></td>
+        <td data-label="Sent"><%= f.date(x.created_at) %><% if (x.preferred_date) { %><span class="sub">Wants by <%= f.plainDate(x.preferred_date) %></span><% } %></td>
+        <td data-label="Files"><%= x.file_count %></td>
+        <td data-label="Status"><span class="pill s-<%= x.status %>"><%= util.STATUSES[x.status].label %></span></td>
+      </tr><% } %>
+    </tbody>
+  </table>
+  <% } %>
+  <% if (pages > 1) { const u = (n) => `/admin?${query ? query + '&' : ''}page=${n}`; %><nav class="row between" aria-label="Pages"><% if (page > 1) { %><a class="button quiet" href="<%= u(page - 1) %>">Newer</a><% } else { %><span></span><% } %><span>Page <%= page %> of <%= pages %></span><% if (page < pages) { %><a class="button quiet" href="<%= u(page + 1) %>">Older</a><% } else { %><span></span><% } %></nav><% } %>
+</div>
+<%- include('../partials/foot') %>

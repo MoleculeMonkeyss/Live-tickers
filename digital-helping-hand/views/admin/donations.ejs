@@ -1,0 +1,49 @@
+<%- include('../partials/head', { title: 'Donations', bodyClass: 'admin' }) %>
+<%
+const h = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const field = (name, label, value, hint = '', attrs = '') => `<div class="field"><label for="${name}">${label}</label>${hint ? `<p class="hint" id="${name}-h">${hint}</p>` : ''}<input id="${name}" name="${name}" value="${h(value)}" autocomplete="off" ${hint ? `aria-describedby="${name}-h"` : ''} ${attrs}></div>`;
+const tick = (name, label, on) => `<label class="check"><input type="checkbox" name="${name}" value="yes" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+%>
+<div class="wrap narrow section">
+  <h1>Donations</h1>
+  <% if (done) { %><p class="notice good" role="status">Saved.</p><% } %>
+  <% if (errors.length) { %><div class="notice bad" role="alert" tabindex="-1" data-focus><h2>Nothing was saved yet</h2><ul><% for (const e of errors) { %><li><%= e %></li><% } %></ul></div><% } %>
+  <p class="notice"><strong>Visitors can see now:</strong> <%= active.any ? [active.paypal && 'PayPal', active.eft && 'EFT', ...active.crypto.map((w) => `${w.asset} (${w.network})`)].filter(Boolean).join(', ') : 'nothing. Donations are hidden until a method is switched on and filled in.' %></p>
+  <form method="post" action="/admin/donations"><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+    <section class="card"><h2>General</h2>
+      <%- tick('enabled', 'Show the “Support my work” area', d.enabled) %>
+      <div class="field"><label for="intro">Your message</label><textarea id="intro" name="intro" rows="3"><%= d.intro %></textarea></div>
+      <%- field('currency', 'Main currency', d.currency, 'Three letters. ZAR is South African rand.', 'class="short" maxlength="3"') %>
+    </section>
+    <section class="card"><h2>PayPal</h2>
+      <%- tick('paypalEnabled', 'Show PayPal', d.paypal.enabled) %>
+      <%- field('paypalUrl', 'Your PayPal donation or payment link', d.paypal.url, 'Create it in your PayPal account. It starts with https://www.paypal.com/ or https://paypal.me/.', 'type="url"') %>
+      <%- field('paypalCurrency', 'Currency of that link', d.paypal.currency, 'For example USD. Check in PayPal which currencies your account can receive. Don’t assume it accepts rand.', 'class="short" maxlength="3"') %>
+      <p class="hint">This website can’t see your PayPal account. When a donation arrives, record it on the request yourself.</p>
+    </section>
+    <section class="card"><h2>EFT or bank transfer</h2>
+      <%- tick('eftEnabled', 'Show EFT', d.eft.enabled) %>
+      <%- field('accountHolder', 'Account holder', d.eft.accountHolder) %><%- field('bank', 'Bank', d.eft.bank) %>
+      <%- field('accountNumber', 'Account number', d.eft.accountNumber, '', 'inputmode="numeric"') %><%- field('branchCode', 'Branch code', d.eft.branchCode, '', 'inputmode="numeric" class="short"') %>
+      <%- field('accountType', 'Account type (optional)', d.eft.accountType) %><%- field('swift', 'SWIFT code (optional)', d.eft.swift, '', 'class="short"') %>
+      <%- tick('eftPublic', 'Also show my bank details on the public “Support my work” page. If this is off, only people with a request can see them, which is safer.', d.eft.showPublicly) %>
+    </section>
+    <section class="card"><h2>Cryptocurrency</h2>
+      <%- tick('cryptoEnabled', 'Show the wallets below', d.crypto.enabled) %>
+    </section>
+    <button class="button big">Save donation settings</button>
+  </form>
+
+  <section id="crypto"><h2>Your receiving addresses</h2>
+    <p class="notice warn"><strong>Only ever enter a public receiving address.</strong> Never type a private key or recovery phrase here or on any website. After adding an address, scan its QR code with your own wallet and send yourself a small test amount.</p>
+    <% for (const w of wallets) { %><div class="card"><h3><%= w.asset %> on <%= w.network %> <%= w.enabled ? '' : '(hidden)' %></h3><p><code data-copy><%= w.address %></code></p><% if (w.memo) { %><p>Memo or tag: <code><%= w.memo %></code></p><% } %><div class="qr" role="img" aria-label="QR code for this address"><%- w.qr %></div>
+      <form class="row" method="post" action="/admin/donations/wallets/<%= w.id %>"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><button class="button quiet small" name="action" value="toggle"><%= w.enabled ? 'Hide' : 'Show' %></button><button class="button danger small" name="action" value="delete">Delete</button></form></div><% } %>
+    <form class="card" method="post" action="/admin/donations/wallets"><h3>Add an address</h3><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+      <%- field('asset', 'Coin', wallet.asset, 'The short name, such as BTC, ETH or USDT.', 'class="short" required') %>
+      <div class="field"><label for="network">Network</label><p class="hint">This must match your wallet exactly. If not, donations will be lost.</p><select id="network" name="network" required><option value="">Choose…</option><% for (const n of networks) { %><option <%= wallet.network === n ? 'selected' : '' %>><%= n %></option><% } %></select></div>
+      <%- field('address', 'Public receiving address', '', '', 'required spellcheck="false" autocapitalize="none"') %>
+      <%- field('memo', 'Memo or tag (only if your wallet or exchange requires one)', wallet.memo) %>
+      <button class="button second">Add address</button></form>
+  </section>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,9 @@
+<dl class="facts">
+  <div><dt>Account holder</dt><dd><%= e.accountHolder %></dd></div>
+  <div><dt>Bank</dt><dd><%= e.bank %></dd></div>
+  <div><dt>Account number</dt><dd><span data-copy><%= e.accountNumber %></span></dd></div>
+  <div><dt>Branch code</dt><dd><%= e.branchCode %></dd></div>
+  <% if (e.accountType) { %><div><dt>Account type</dt><dd><%= e.accountType %></dd></div><% } %>
+  <% if (e.swift) { %><div><dt>SWIFT code (from outside South Africa)</dt><dd><%= e.swift %></dd></div><% } %>
+  <div><dt>Payment reference</dt><dd><strong<%- locals.copyRef ? ' data-copy' : '' %>><%= reference %></strong></dd></div>
+</dl>

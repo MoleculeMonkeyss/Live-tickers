@@ -1,0 +1,24 @@
+<%- include('partials/head', { title: 'Support my work' }) %>
+<div class="wrap narrow section">
+  <h1>Support my work</h1>
+  <% if (!donate.any) { %>
+  <p class="lead">Thank you for thinking of it. I’m not taking donations at the moment.</p>
+  <p><a class="button" href="/ask">Ask <%= biz.ownerName %> for Help</a></p>
+  <% } else { %>
+  <p class="lead"><%= donations.intro %></p>
+  <p>A donation is always optional. It never changes how I treat your request, and you can always download your finished work without one.</p>
+  <% if (donate.paypal) { %>
+  <h2>PayPal</h2>
+  <p>PayPal’s own website will open. Amounts there are in <%= donate.paypal.currency %>.</p>
+  <p><a class="button second" href="<%= donate.paypal.url %>" target="_blank" rel="noopener noreferrer">Donate with PayPal (opens in a new tab)</a></p>
+  <% } %>
+  <% if (donate.eft && donate.eft.showPublicly) { %>
+  <h2>EFT or bank transfer</h2>
+  <%- include('partials/bank', { e: donate.eft, reference: 'Your name' }) %>
+  <% } %>
+  <% if ((donate.eft && !donate.eft.showPublicly) || donate.crypto.length) { %>
+  <h2><%= donate.paypal || (donate.eft && donate.eft.showPublicly) ? 'Other ways' : 'How to donate' %></h2>
+  <p>If I’ve helped you with a request, you’ll find details for <%= [donate.eft && !donate.eft.showPublicly && 'bank transfer', donate.crypto.length && 'cryptocurrency'].filter(Boolean).join(' and ') %> on your private page. <a href="/lost-link">Find my request</a>.</p>
+  <% } } %>
+</div>
+<%- include('partials/foot') %>

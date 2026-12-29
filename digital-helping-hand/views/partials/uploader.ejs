@@ -1,0 +1,16 @@
+<%# id, label, files, draft, rejected, formToken, scope %>
+<% const isAdmin = locals.scope === 'admin'; %>
+<div class="uploader" data-uploader data-scope="<%= isAdmin ? 'admin' : 'public' %>" data-token="<%= isAdmin ? admin.csrf : formToken %>" data-max-mb="<%= limits.maxFileMb %>" data-max-files="<%= isAdmin ? 50 : limits.maxFiles %>" data-max-total-mb="<%= isAdmin ? 0 : limits.maxTotalMb %>" data-accept="<%= isAdmin ? adminAccept : accept %>">
+  <input type="hidden" name="draft" value="<%= draft %>">
+  <% if (rejected.length) { %>
+  <ul class="rejected"><% for (const x of rejected) { %><li>“<%= x.name %>” <%= x.reason %></li><% } %></ul>
+  <% } %>
+  <div class="drop">
+    <label class="button second" for="<%= id %>"><%= label %></label>
+    <input type="file" id="<%= id %>" name="files" multiple accept="<%= isAdmin ? adminAccept : accept %>" aria-describedby="<%= id %>-limits">
+    <p class="drag-hint">You can also drag files and drop them here.</p>
+  </div>
+  <p class="hint" id="<%= id %>-limits">Up to <%= limits.maxFileMb %> MB for each file<% if (!isAdmin) { %>, and <%= limits.maxTotalMb %> MB altogether. You can add up to <%= limits.maxFiles %> files<% } %>.</p>
+  <ul class="file-list" aria-label="Files you have added"><% for (const x of files) { %><li data-id="<%= x.id %>" data-size="<%= x.size %>"><span class="file-name"><%= x.name %></span><span class="file-state">Added, <%= f.size(x.size) %></span></li><% } %></ul>
+  <p class="sr" role="status" data-live></p>
+</div>

@@ -1,0 +1,13 @@
+<%- include('../partials/head', { title: 'Sign in', plainHeader: true }) %>
+<div class="wrap tiny section">
+  <h1>Dashboard sign in</h1>
+  <% if (error) { %><p class="notice bad" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/admin/login">
+    <input type="hidden" name="formToken" value="<%= formToken %>">
+    <div class="field"><label for="email">Email address</label><input type="email" id="email" name="email" value="<%= email %>" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
+    <% if (twoFactor) { %><div class="field"><label for="code">6-digit code from your authenticator app</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" class="short" required></div><% } %>
+    <button class="button" data-busy="Signing in…">Sign in</button>
+  </form>
+</div>
+<%- include('../partials/foot') %>

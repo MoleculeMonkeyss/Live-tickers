@@ -1,0 +1,17 @@
+<%- include('partials/head', { title: 'Request received' }) %>
+<div class="wrap narrow section" data-clear-saved>
+  <div class="notice good big-notice" role="status" tabindex="-1" data-focus>
+    <h1>Thank you, <%= r.name %>. Your request is with me.</h1>
+    <p>Your reference number is</p>
+    <p class="ref"><%= r.ref %></p>
+  </div>
+  <h2>What happens next</h2>
+  <ol class="plain-steps">
+    <li>I’m emailing your reference number and private link to <strong class="break"><%= r.email %></strong>. If it isn’t there in a few minutes, please look in your junk or spam folder.</li>
+    <li>I’ll read your request<%= fileCount ? ` and look at your ${fileCount === 1 ? 'file' : fileCount + ' files'}` : '' %>.</li>
+    <li>I’ll let you know how long it should take, or ask you a question if I need to.</li>
+  </ol>
+  <p><a class="button" href="<%= base %>">Open my private page</a></p>
+  <p>You can come back to that page at any time using the link in your email. Is the email address wrong? Open your private page and send me the right one in a message.</p>
+</div>
+<%- include('partials/foot') %>

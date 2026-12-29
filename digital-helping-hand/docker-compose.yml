@@ -1,0 +1,22 @@
+# The website plus Caddy, which provides https automatically.
+# Set DOMAIN in .env as well (for example DOMAIN=help.example.co.za).
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      TRUST_PROXY: "1"
+    volumes: ["app-data:/data"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN in .env} --to web:3000
+    volumes: ["caddy-data:/data"]
+    depends_on: [web]
+volumes:
+  app-data:
+  caddy-data:

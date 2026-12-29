@@ -1,0 +1,10 @@
+<%- include('partials/head', { title }) %>
+<div class="wrap narrow section">
+  <h1><%= title %></h1>
+  <p class="lead" role="alert"><%= message %></p>
+  <% if (path.startsWith('/admin')) { %><p><a class="button" href="/admin">Go to the dashboard</a></p>
+  <% } else { %><p>Use your browser’s Back button to return to where you were, or go to the home page.</p>
+  <p class="row"><a class="button" href="/">Go to the home page</a> <a class="button quiet" href="/lost-link">Find my request</a></p>
+  <% if (biz.email) { %><p>Still stuck? Email me at <a href="mailto:<%= biz.email %>"><%= biz.email %></a>.</p><% } } %>
+</div>
+<%- include('partials/foot') %>

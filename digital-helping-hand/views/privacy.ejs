@@ -1,0 +1,73 @@
+<% const need = (v, what) => v ? v : `[To be added before launch: ${what}]`; const s = locals.retention; %>
+<%- include('partials/head', { title: 'Your privacy' }) %>
+<article class="wrap narrow section prose">
+  <h1>Your privacy</h1>
+  <%- include('partials/draft-note') %>
+  <p class="lead">You trust me with your photos, papers and questions. This page explains what I do with them, in line with South Africa’s Protection of Personal Information Act (POPIA).</p>
+
+  <h2>Who is responsible for your information</h2>
+  <p><%= need(legal.responsibleParty, 'full name of the responsible person') %>, trading as <%= biz.name %>.<br>
+  Address: <%= need(legal.address, 'postal or street address') %><br>
+  Email: <%= need(biz.email, 'contact email') %><% if (biz.phone) { %><br>Phone: <%= biz.phone %><% } %></p>
+  <p>I am also the Information Officer for this service, which means you can send me any question about your information.</p>
+
+  <h2>What I collect</h2>
+  <ul>
+    <li>Your name and email address.</li>
+    <li>What you ask me to do, the files you send, and our messages.</li>
+    <li>Your feedback, if you leave any.</li>
+    <li>If you tell me about a donation: the amount, the method, and proof of payment if you choose to send it. I never see your card or banking login details.</li>
+    <li>Your internet (IP) address, held briefly in memory to stop misuse of the site.</li>
+  </ul>
+  <p>Your name and email address are needed so that I can reply. Without them I can’t take on a request. Everything else is your choice. This website has no advertising or visitor tracking.</p>
+
+  <h2>Why I use it</h2>
+  <p>I use your information to do the work you asked for, to contact you about it, to keep this website safe, and to keep any records the law requires. I ask for your consent before you send a request. You can withdraw it at any time, although I may then be unable to finish the work. I don’t sell your information or use your files for anything else.</p>
+
+  <h2>Who else may handle it</h2>
+  <ul>
+    <li><strong>Website and email companies.</strong> They store and deliver information for me: <%= need(legal.hosting, 'names of the hosting and email companies, and the countries they use') %></li>
+    <li><strong>Tools I use to do the work.</strong> I complete requests using my own software and services. <%= need(legal.toolsUsed, 'list the tools and online services that may receive customer files, including any AI tools') %></li>
+    <li><strong>Payment companies.</strong> If you donate through PayPal, a bank or a cryptocurrency network, their own privacy rules apply. Cryptocurrency transactions are public and permanent.</li>
+    <li><strong>The authorities,</strong> only where the law requires it.</li>
+  </ul>
+  <p>Some of these companies may keep information outside South Africa. Where that happens, I aim to use companies that protect it to a similar standard. If you don’t want your files used with online tools, please say so in your request.</p>
+
+  <h2>How I keep it safe</h2>
+  <ul>
+    <li>Your files are stored privately. They aren’t listed anywhere, and search engines are told to stay away.</li>
+    <li>They can only be opened through my password-protected dashboard or your own private page. That page has a long, private link that I can replace or turn off.</li>
+    <li>Download links stop working after a short time.</li>
+  </ul>
+  <p>No system is perfectly safe. If your information is ever seen by someone who shouldn’t have it, I will tell you and the Information Regulator as the law requires.</p>
+  <p>Please treat your private link like a key. Anyone who has it can open your request.</p>
+
+  <h2>How long I keep it</h2>
+  <% if (s.enabled) { %>
+  <ul>
+    <li><strong>Files:</strong> deleted <%= s.filesDays %> days after your request is finished.</li>
+    <li><strong>The request and our messages:</strong> deleted <%= s.recordDays %> days after the last activity on a finished request.</li>
+    <li><strong>Requests that go quiet:</strong> deleted after <%= s.inactiveDays %> days without activity.</li>
+    <li><strong>Files you add but never send:</strong> deleted after about a day.</li>
+  </ul>
+  <p>Backup copies may last a little longer before they are replaced. I may keep basic records for longer if the law requires it, for example for tax.</p>
+  <% } else { %><p>I delete files and requests myself once they are no longer needed. You can ask me to delete yours sooner.</p><% } %>
+
+  <h2>Your rights</h2>
+  <p>You can ask me to:</p>
+  <ul>
+    <li>tell you what information I hold about you, and give you a copy;</li>
+    <li>correct anything that is wrong;</li>
+    <li>delete your information;</li>
+    <li>stop using it, or stop using it in a particular way.</li>
+  </ul>
+  <p>Send me a message on your private page or by email. I may need to check that it is really you.</p>
+  <p>If you’re unhappy with how I handle your information, please tell me first so I can put it right. You can also complain to South Africa’s Information Regulator at <a href="https://inforegulator.org.za" rel="noopener noreferrer">inforegulator.org.za</a>.</p>
+
+  <h2>Children</h2>
+  <p>If you are under 18, please ask a parent or guardian to send the request for you. Please only send files showing children if you are their parent or guardian, or have that person’s permission.</p>
+
+  <h2>Cookies</h2>
+  <p>Visitors don’t get any cookies. While you fill in the request form, your own browser remembers what you typed until you send it or close the tab, so you don’t lose it by accident.</p>
+</article>
+<%- include('partials/foot') %>

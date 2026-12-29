@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> | <%= biz.name %></title>
+<% if (locals.description) { %><meta name="description" content="<%= description %>"><% } %>
+<% if (noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
+<meta name="theme-color" content="#0b4f4a">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css?v=<%= v %>">
+<script src="/static/site.js?v=<%= v %>" defer></script>
+<% for (const s of locals.scripts || []) { %><script src="/static/<%= s %>.js?v=<%= v %>" defer></script><% } %>
+</head>
+<body class="<%= locals.bodyClass || '' %>">
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="<%= admin ? '/admin' : '/' %>"><img src="/static/icon.svg" alt="" width="44" height="44"><span><%= biz.name %></span></a>
+    <% if (admin) { const here = (p) => (p === '/admin' ? path === p || path.startsWith('/admin/requests') : path.startsWith(p)) ? 'aria-current="page"' : ''; %>
+    <nav aria-label="Dashboard">
+      <a href="/admin" <%- here('/admin') %>>Requests</a>
+      <a href="/admin/services" <%- here('/admin/services') %>>Services</a>
+      <a href="/admin/donations" <%- here('/admin/donations') %>>Donations</a>
+      <a href="/admin/settings" <%- here('/admin/settings') %>>Settings</a>
+      <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><button class="link-button">Sign out</button></form>
+    </nav>
+    <% } else if (!locals.plainHeader) { %>
+    <nav aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/lost-link">Find my request</a>
+      <% if (donate.any) { %><a href="/support">Support my work</a><% } %>
+    </nav>
+    <% } %>
+  </div>
+</header>
+<main id="main" tabindex="-1">

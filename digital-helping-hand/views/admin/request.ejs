@@ -1,0 +1,120 @@
+<%- include('../partials/head', { title: r.ref, bodyClass: 'admin', scripts: ['uploader'] }) %>
+<%
+const act = `/admin/requests/${r.id}`;
+const FL = { message: 'Your message has been added.', delivered: 'Delivered, and marked as Completed.', shared: 'Shared with the customer.', status: 'Status updated.', note: 'Note saved. Only you can see it.', 'note-deleted': 'Note deleted.', 'link-sent': 'The link is on its way to the customer.', 'link-off': 'The private link is now turned off.', 'link-new': 'The old link has stopped working. A new one is on its way to the customer.', payment: 'Payment record updated.', price: 'Agreed price updated.', 'file-deleted': 'File deleted.', 'files-deleted': 'All files on this request have been deleted.' };
+const KINDS = { original: 'Sent with the request', reply: 'Added later', proof: 'Proof of payment', completed: 'Completed work' };
+const mailNote = mailMode === 'smtp' ? '' : mailMode === 'preview' ? ' (test mode: saved, not sent)' : ' (waiting: email isn’t set up)';
+%>
+<div class="wrap section">
+  <p><a href="/admin">All requests</a></p>
+  <% if (FL[done] && !Object.keys(errors).length) { %><p class="notice good" role="status" tabindex="-1" data-focus><strong><%= FL[done] %></strong></p><% } %>
+  <%- include('../partials/errors', { errors }) %>
+  <div class="row between title"><h1><%= r.ref %></h1><span class="pill s-<%= r.status %>"><%= util.STATUSES[r.status].label %></span></div>
+
+  <div class="columns">
+  <div>
+    <section class="card">
+      <h2><%= util.TYPES[r.type].label %></h2>
+      <p class="pre quote"><%= r.description %></p>
+      <dl class="facts">
+        <div><dt>From</dt><dd><%= r.name %><br><a class="break" href="mailto:<%= r.email %>"><%= r.email %></a></dd></div>
+        <div><dt>Sent</dt><dd><%= f.dateTime(r.created_at) %></dd></div>
+        <div><dt>Preferred date</dt><dd><%= r.preferred_date ? f.plainDate(r.preferred_date) : 'None given' %></dd></div>
+        <div><dt>Consent given</dt><dd><%= f.dateTime(r.consent_at) %></dd></div>
+        <% if (r.finished_at) { %><div><dt>Finished</dt><dd><%= f.dateTime(r.finished_at) %></dd></div><% } %>
+      </dl>
+    </section>
+
+    <section class="card" id="files">
+      <div class="row between"><h2>Files</h2><% if (files.length) { %><a class="button second small" href="<%= act %>/all.zip">Download all (ZIP)</a><% } %></div>
+      <% if (!files.length) { %><p>No files<%= r.files_deleted_at ? `. They were deleted on ${f.date(r.files_deleted_at)}` : ' on this request' %>.</p><% } else { %>
+      <p class="hint">Files are checked by type, but not for viruses. Keep your computer’s antivirus on when you open them.</p>
+      <ul class="admin-files"><% for (const x of files) { %><li><div><a class="break" href="<%= act %>/files/<%= x.id %>"><%= x.name %></a><span class="sub"><%= KINDS[x.kind] %>, <%= f.size(x.size) %>, <%= f.dateTime(x.created_at) %></span></div>
+        <details class="mini"><summary>Delete</summary><form method="post" action="<%= act %>/files/<%= x.id %>/delete"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><button class="button danger small">Yes, delete this file</button></form></details></li><% } %></ul><% } %>
+    </section>
+
+    <section class="card" id="conversation">
+      <h2>Conversation</h2>
+      <% if (!messages.length) { %><p>No messages yet.</p><% } %>
+      <% for (const m of messages) { const n = files.filter((x) => x.message_id === m.id); %>
+      <article class="msg <%= m.author === 'admin' ? 'customer' : 'admin' %>"><h3><%= m.author === 'admin' ? { question: 'You asked', update: 'You wrote', delivery: 'You delivered' }[m.kind] : r.name %></h3><p class="when"><%= f.dateTime(m.created_at) %></p><% if (m.body) { %><p class="pre"><%= m.body %></p><% } %><% if (n.length) { %><p>Files: <%= n.map((x) => x.name).join(', ') %></p><% } %></article>
+      <% } %>
+      <form method="post" action="<%= act %>/message">
+        <h3>Write to <%= r.name %></h3>
+        <input type="hidden" name="csrf" value="<%= admin.csrf %>">
+        <div class="field"><label for="message">Message</label><textarea id="message" name="message" rows="4" required></textarea></div>
+        <fieldset><legend>What kind of message is it?</legend>
+          <label class="check"><input type="radio" name="kind" value="question"><span>A question. Changes the status to “Waiting for Your Reply”.</span></label>
+          <label class="check"><input type="radio" name="kind" value="update" checked><span>An update. Leaves the status as it is.</span></label></fieldset>
+        <label class="check"><input type="checkbox" name="notify" value="yes" checked><span>Email the customer<%= mailNote %></span></label>
+        <button class="button" data-busy="Sending…">Send message</button>
+      </form>
+    </section>
+
+    <section class="card" id="deliver">
+      <h2>Deliver finished work</h2>
+      <form method="post" action="<%= act %>/deliver" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="<%= admin.csrf %>">
+        <p class="label">Completed files</p>
+        <%- include('../partials/uploader', { id: 'completed-files', label: 'Choose Completed Files', files: draftFiles, draft, rejected, formToken: '', scope: 'admin' }) %>
+        <div class="field"><label for="deliver-message">Delivery message</label><p class="hint">Say what you did and anything the customer should check.</p><textarea id="deliver-message" name="message" rows="4"><%= values.deliver %></textarea></div>
+        <label class="check"><input type="checkbox" name="complete" value="yes" checked><span>Mark this request as Completed</span></label>
+        <label class="check"><input type="checkbox" name="notify" value="yes" checked><span>Email the customer<%= mailNote %></span></label>
+        <button class="button" data-busy="Delivering…">Deliver to customer</button>
+      </form>
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <h2>Status</h2>
+      <form method="post" action="<%= act %>/status"><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+        <div class="field"><label for="status">Change status to</label><select id="status" name="status"><% for (const [k, s] of Object.entries(util.STATUSES)) { %><option value="<%= k %>" <%= r.status === k ? 'selected' : '' %>><%= s.label %></option><% } %></select></div>
+        <label class="check"><input type="checkbox" name="notify" value="yes" checked><span>Email the customer</span></label>
+        <button class="button second">Update status</button></form>
+    </section>
+
+    <section class="card private" id="notes">
+      <h2>Internal notes</h2><p class="hint">Only you can see these. They never appear on the customer’s page.</p>
+      <% for (const n of notes) { %><div class="note"><p class="pre"><%= n.body %></p><p class="when"><%= f.dateTime(n.created_at) %> <form class="inline" method="post" action="<%= act %>/notes/<%= n.id %>/delete"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><button class="link-button">Delete note</button></form></p></div><% } %>
+      <form method="post" action="<%= act %>/notes"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><div class="field"><label for="note">New note</label><textarea id="note" name="note" rows="3" required></textarea></div><button class="button second">Save note</button></form>
+    </section>
+
+    <section class="card" id="payments">
+      <h2>Donations</h2>
+      <p class="hint">Only mark a donation as received after you have seen it in your own bank account, PayPal or wallet.</p>
+      <% if (!payments.length) { %><p>None recorded.</p><% } %>
+      <% for (const p of payments) { const proof = files.find((x) => x.id === p.proof_file_id); %><div class="note"><p><strong><%= util.METHODS[p.method] %><%= p.amount_cents ? `, ${f.money(p.amount_cents, p.currency)}` : `, ${p.currency}, no amount given` %></strong><br><%= p.source === 'customer' ? 'Reported by customer' : 'Added by you' %>, <%= f.date(p.created_at) %><% if (p.note) { %><br><%= p.note %><% } %><% if (proof) { %><br><a href="<%= act %>/files/<%= proof.id %>">Open proof of payment</a><% } %></p>
+        <p>Status: <strong class="pay-<%= p.status %>"><%= util.PAYMENT_STATUS[p.status] %></strong></p>
+        <form class="row" method="post" action="<%= act %>/payments/<%= p.id %>"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><% if (p.status !== 'confirmed') { %><button class="button second small" name="status" value="confirmed">I’ve received it</button><% } if (p.status === 'unverified') { %><button class="button quiet small" name="status" value="not_received">Not received</button><% } else { %><button class="button quiet small" name="status" value="unverified">Undo</button><% } %></form></div><% } %>
+      <details <%= errors.payment ? 'open' : '' %>><summary>Record a donation you’ve received</summary><form method="post" action="<%= act %>/payments" id="payment"><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+        <div class="field"><label for="p-method">Method</label><select id="p-method" name="method"><% for (const [k, m] of Object.entries(util.METHODS)) { %><option value="<%= k %>"><%= m %></option><% } %></select></div>
+        <div class="field"><label for="p-amount">Amount</label><input id="p-amount" name="amount" inputmode="decimal" class="short" required></div>
+        <div class="field"><label for="p-cur">Currency</label><input id="p-cur" name="currency" value="<%= donations.currency %>" class="short" required></div>
+        <div class="field"><label for="p-note">Note (optional)</label><input id="p-note" name="note"></div><button class="button second">Record as received</button></form></details>
+    </section>
+
+    <% if (pricing.enabled) { %><section class="card" id="price"><h2>Agreed price</h2><p class="hint">Shown to the customer, separately from donations. It never blocks their downloads.</p>
+      <form method="post" action="<%= act %>/price"><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+        <div class="field"><label for="pr-amount">Amount (leave empty for no price)</label><input id="pr-amount" name="amount" inputmode="decimal" class="short" value="<%= r.price_cents ? (r.price_cents / 100).toFixed(2) : '' %>"></div>
+        <div class="field"><label for="pr-cur">Currency</label><input id="pr-cur" name="currency" class="short" value="<%= r.price_currency || donations.currency %>"></div>
+        <div class="field"><label for="pr-note">What it covers and how to pay</label><textarea id="pr-note" name="note" rows="3"><%= r.price_note %></textarea></div>
+        <label class="check"><input type="checkbox" name="paid" value="yes" <%= r.price_paid_at ? 'checked' : '' %>><span>I’ve received this payment</span></label><button class="button second">Save price</button></form></section><% } %>
+
+    <% if (feedback) { %><section class="card"><h2>Feedback</h2><p><strong><%= util.RATINGS[feedback.rating] %></strong></p><% if (feedback.comment) { %><p class="pre quote"><%= feedback.comment %></p><% } %></section><% } %>
+
+    <section class="card" id="link">
+      <h2>Customer’s private link</h2>
+      <% if (link) { %><p>Active. Anyone with this link can open the request.</p><details><summary>Show the link</summary><p><code data-copy><%= link %></code></p></details><% } else { %><p><strong>Turned off.</strong> The customer can’t open their page or download files.</p><% } %>
+      <form method="post" action="<%= act %>/link" class="stack"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><% if (link) { %><button class="button quiet small" name="action" value="send">Email the link again</button><button class="button quiet small" name="action" value="off">Turn the link off</button><% } %><button class="button quiet small" name="action" value="replace">Make a new link and email it</button></form>
+      <h3>Emails</h3><ul class="plain-files"><% for (const e of emails) { %><li><%= e.template.replace(/_/g, ' ') %>: <%= { queued: 'waiting to send', sent: 'sent', preview: 'saved in test mode', failed: 'failed' }[e.status] %><%= e.last_error ? ` (${e.last_error})` : '' %></li><% } %></ul>
+    </section>
+
+    <section class="card" id="delete">
+      <h2>Delete</h2><p>This can’t be undone.</p>
+      <form method="post" action="<%= act %>/delete" class="stack"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><label class="check"><input type="checkbox" name="sure" value="yes"><span>Yes, I’m sure</span></label><button class="button danger small" name="what" value="files">Delete all files only</button><button class="button danger small" name="what" value="request">Delete the whole request</button></form>
+    </section>
+  </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

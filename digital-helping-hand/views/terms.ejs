@@ -1,0 +1,46 @@
+<%- include('partials/head', { title: 'Service terms' }) %>
+<article class="wrap narrow section prose">
+  <h1>Service terms</h1>
+  <%- include('partials/draft-note') %>
+  <p class="lead">These are the ground rules for working together. I’ve kept them as plain as I can.</p>
+
+  <h2>Who you’re dealing with</h2>
+  <p>This service is run by <%= legal.responsibleParty || '[To be added before launch: full name]' %>, trading as <%= biz.name %>, in South Africa. When you send a request, it comes to me and I do the work myself, using my own tools.</p>
+
+  <h2>Sending a request</h2>
+  <ul>
+    <li>Sending a request doesn’t cost anything and doesn’t commit you to anything.</li>
+    <li>I may ask questions, suggest a different approach, or say no if it isn’t something I can do well.</li>
+    <li>The date you give is a preference. I’ll confirm the timing after I’ve looked at your request.</li>
+  </ul>
+
+  <h2>Your files</h2>
+  <ul>
+    <li>Your files stay yours, and so does the finished work, once I deliver it to you.</li>
+    <li>You give me permission to copy and change them only to do what you asked.</li>
+    <li>Please only send files you’re allowed to share.</li>
+    <li>Please keep your own original copies. This website is not a place to store files, and I delete them after a set time.</li>
+    <li>Don’t send passwords, PINs or banking logins. I will never ask for them.</li>
+  </ul>
+
+  <h2>What I can’t help with</h2>
+  <p>I can’t take on anything illegal, dishonest or harmful, such as altering official documents to mislead someone, or changing pictures of people in a way that could hurt them. I don’t give legal, medical, tax or financial advice.</p>
+
+  <h2>Your finished work</h2>
+  <p>I’ll do the job with care. Please check the result before you rely on it, print it or send it on, especially names, dates and numbers. If something isn’t right, reply on your private page and I’ll do my best to fix it.</p>
+
+  <h2>Money</h2>
+  <ul>
+    <li><strong>Donations are voluntary.</strong> You never have to donate to send a request or to download your finished work.</li>
+    <li>A donation is a thank-you. It doesn’t buy a service or faster work. If you donated by mistake, please tell me.</li>
+    <% if (pricing.enabled) { %><li><strong>Some work has a price.</strong> If yours does, I’ll agree it with you in writing before I start. It’s shown on your private page, separately from donations.</li>
+    <% } else { %><li>If I ever charge for a particular job, I’ll agree the price with you in writing before I start. It will be shown separately from donations.</li><% } %>
+  </ul>
+
+  <h2>If something goes wrong</h2>
+  <p>I’ll take reasonable care of your files and the work, but I can’t promise that every request can be completed or that the website will always be available. As far as the law allows, I’m not responsible for losses I couldn’t reasonably have foreseen. Nothing here takes away rights you have under South African law, including the Consumer Protection Act where it applies.</p>
+
+  <h2>Changes and questions</h2>
+  <p>If I change these terms, the new version will apply to requests sent after that. South African law applies. <% if (biz.email) { %>Questions? Email me at <a href="mailto:<%= biz.email %>"><%= biz.email %></a>.<% } else { %>[To be added before launch: contact email]<% } %></p>
+</article>
+<%- include('partials/foot') %>

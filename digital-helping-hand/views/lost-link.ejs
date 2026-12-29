@@ -1,0 +1,17 @@
+<%- include('partials/head', { title: 'Find my request' }) %>
+<div class="wrap narrow section">
+  <h1>Find my request</h1>
+  <% if (done) { %>
+  <div class="notice good" role="status" tabindex="-1" data-focus><h2>Please check your email</h2><p>If those details match a request, I’ve sent the private link to that email address. It can take a few minutes. Please look in your junk or spam folder too.</p></div>
+  <p>Nothing arrived? Check that the reference number and email address were right and <a href="/lost-link">try again</a><% if (biz.email) { %>, or email me at <a href="mailto:<%= biz.email %>"><%= biz.email %></a><% } %>.</p>
+  <% } else { %>
+  <p>Your request has its own private page. The link to it is in the first email I sent you. If you can’t find that email, I can send the link again.</p>
+  <%- include('partials/errors', { errors }) %>
+  <form method="post" novalidate>
+    <div class="field"><label for="ref">Your reference number</label><p class="hint" id="ref-hint">It looks like DHH-ABC2345.</p><input id="ref" name="ref" value="<%= values.ref %>" autocapitalize="characters" autocomplete="off" aria-describedby="ref-hint" <%= errors.ref ? 'aria-invalid=true' : '' %>></div>
+    <div class="field"><label for="email">The email address you used</label><input type="email" id="email" name="email" value="<%= values.email %>" autocomplete="email" autocapitalize="none" <%= errors.email ? 'aria-invalid=true' : '' %>></div>
+    <button class="button" data-busy="Please wait…">Send me the link</button>
+  </form>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

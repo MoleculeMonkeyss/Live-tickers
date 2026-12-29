@@ -1,0 +1,50 @@
+<%- include('../partials/head', { title: 'Settings', bodyClass: 'admin' }) %>
+<%
+const h = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const field = (name, label, value, hint = '', attrs = '') => `<div class="field"><label for="${name}">${label}</label>${hint ? `<p class="hint" id="${name}-h">${hint}</p>` : ''}<input id="${name}" name="${name}" value="${h(value)}" ${hint ? `aria-describedby="${name}-h"` : ''} ${attrs}></div>`;
+%>
+<div class="wrap narrow section">
+  <h1>Settings</h1>
+  <% const FL = { saved: 'Your settings have been saved.', test: mailMode === 'smtp' ? `A test email is on its way to ${notifyEmail}. If it doesn’t arrive, look for an error on the Requests page.` : mailMode === 'preview' ? 'Email isn’t connected, so the test email was saved in the data/email-preview folder.' : 'Email isn’t connected yet, so the test email is waiting.', cleanup: 'Clean-up finished.' }; if (FL[done]) { %><p class="notice good" role="status"><%= FL[done] %></p><% } %>
+  <% if (errors.length) { %><div class="notice bad" role="alert" tabindex="-1" data-focus><h2>Nothing was saved yet</h2><ul><% for (const e of errors) { %><li><%= e %></li><% } %></ul></div><% } %>
+  <form method="post" action="/admin/settings"><input type="hidden" name="csrf" value="<%= admin.csrf %>">
+    <section class="card"><h2>Your business</h2>
+      <%- field('name', 'Website name', s.business.name) %>
+      <%- field('ownerName', 'Your first name', s.business.ownerName, 'Used in “Ask … for Help” and to sign your emails.') %>
+      <%- field('email', 'Public contact email', s.business.email, 'Shown on the website. Leave empty to hide.', 'type="email"') %>
+      <%- field('phone', 'Phone number', s.business.phone, 'Leave empty to hide.') %>
+      <%- field('whatsapp', 'WhatsApp number', s.business.whatsapp, 'Leave empty to hide.') %>
+      <%- field('hours', 'When you’re available', s.business.hours, 'For example: Monday to Friday, 9:00 to 17:00.') %>
+      <%- field('area', 'Where you’re based', s.business.area) %>
+    </section>
+    <section class="card" id="uploads"><h2>File limits</h2>
+      <%- field('maxFileMb', 'Largest single file (MB)', s.uploads.maxFileMb, `Up to ${hardMax} MB.`, 'type="number" class="short"') %>
+      <%- field('maxTotalMb', 'Largest total at one time (MB)', s.uploads.maxTotalMb, '', 'type="number" class="short"') %>
+      <%- field('maxFiles', 'Most files at one time', s.uploads.maxFiles, '', 'type="number" class="short"') %>
+    </section>
+    <section class="card" id="retention"><h2>Deleting old information</h2>
+      <p>These numbers also appear on your privacy page. If you make them shorter, older files and requests may be deleted within the hour.</p>
+      <label class="check"><input type="checkbox" name="retentionEnabled" value="yes" <%= s.retention.enabled ? 'checked' : '' %>><span>Delete old files and requests automatically</span></label>
+      <%- field('filesDays', 'Days to keep files after a request is finished', s.retention.filesDays, '', 'type="number" class="short"') %>
+      <%- field('recordDays', 'Days to keep the request and messages after that', s.retention.recordDays, 'Counted from the last activity on a finished request.', 'type="number" class="short"') %>
+      <%- field('inactiveDays', 'Days before an unfinished request with no activity is deleted', s.retention.inactiveDays, '', 'type="number" class="short"') %>
+    </section>
+    <section class="card" id="pricing"><h2>Paid services</h2>
+      <label class="check"><input type="checkbox" name="pricingEnabled" value="yes" <%= s.pricing.enabled ? 'checked' : '' %>><span>Let me add an agreed price to a request. It’s shown separately from donations.</span></label>
+    </section>
+    <section class="card" id="legal"><h2>Privacy and terms pages</h2>
+      <p>These details fill in the gaps on <a href="/privacy" target="_blank">Your privacy</a> and <a href="/terms" target="_blank">Service terms</a>. The wording is a starting point. It doesn’t guarantee that you comply with POPIA or any other law, so please have it checked.</p>
+      <%- field('responsibleParty', 'Full legal name of the person responsible', s.legal.responsibleParty) %>
+      <%- field('address', 'Postal or street address', s.legal.address, 'This will be public.') %>
+      <%- field('hosting', 'Hosting and email companies, and their countries', s.legal.hosting) %>
+      <div class="field"><label for="toolsUsed">Tools and online services that may receive customer files</label><p class="hint">Be specific, and include any AI tools you use.</p><textarea id="toolsUsed" name="toolsUsed" rows="4"><%= s.legal.toolsUsed %></textarea></div>
+      <label class="check"><input type="checkbox" name="reviewed" value="yes" <%= s.legal.reviewed ? 'checked' : '' %>><span>I’ve read and approved both pages. Remove the “Draft for review” notice.</span></label>
+    </section>
+    <button class="button big">Save settings</button>
+  </form>
+  <section class="card"><h2>Tools</h2>
+    <form method="post" action="/admin/settings/test-email" class="stack"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><button class="button quiet">Send me a test email</button></form>
+    <form method="post" action="/admin/settings/cleanup" class="stack"><input type="hidden" name="csrf" value="<%= admin.csrf %>"><p class="hint">Clean-up runs by itself every hour. You can also run it now, using the saved settings.</p><button class="button quiet">Delete expired files now</button></form>
+  </section>
+</div>
+<%- include('../partials/foot') %>

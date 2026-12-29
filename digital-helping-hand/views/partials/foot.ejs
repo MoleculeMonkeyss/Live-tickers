@@ -1,0 +1,28 @@
+</main>
+<% if (!admin) { %>
+<footer class="site-foot">
+  <div class="wrap">
+    <div>
+      <strong><%= biz.name %></strong>
+      <% if (biz.area) { %><p><%= biz.area %></p><% } %>
+      <% if (biz.hours) { %><p><%= biz.hours %></p><% } %>
+    </div>
+    <% if (biz.email || biz.phone || biz.whatsapp) { %>
+    <div>
+      <strong>Contact me</strong>
+      <% if (biz.email) { %><p><a href="mailto:<%= biz.email %>"><%= biz.email %></a></p><% } %>
+      <% if (biz.phone) { %><p>Phone: <a href="tel:<%= biz.phone.replace(/[^+\d]/g, '') %>"><%= biz.phone %></a></p><% } %>
+      <% if (biz.whatsapp) { %><p>WhatsApp: <a href="https://wa.me/<%= biz.whatsapp.replace(/\D/g, '').replace(/^0/, '27') %>"><%= biz.whatsapp %></a></p><% } %>
+    </div>
+    <% } %>
+    <nav aria-label="More information">
+      <a href="/privacy">Your privacy</a>
+      <a href="/terms">Service terms</a>
+      <a href="/lost-link">Find my request</a>
+      <% if (donate.any) { %><a href="/support">Support my work</a><% } %>
+    </nav>
+  </div>
+</footer>
+<% } %>
+</body>
+</html>

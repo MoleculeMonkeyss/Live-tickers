@@ -1,0 +1,5 @@
+<details class="types">
+  <summary>Which types of file can I send?</summary>
+  <dl><% for (const [g, list] of Object.entries(GROUPS)) { %><dt><%= g %></dt><dd><%= list.map((x) => '.' + x).join(', ') %></dd><% } %></dl>
+  <p>Have something different? Send your request without the file and tell me about it. I’ll suggest what to do.</p>
+</details>
